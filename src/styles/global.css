@@ -483,3 +483,115 @@ button:disabled {
   justify-content: center;
   gap: 16px;
 }
+
+/* ── 전신 강아지 ───────────────────────── */
+.pet-stage {
+  position: relative;
+  width: 200px;
+  height: 200px;
+  margin: 0 auto;
+}
+
+.dog-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.dog-svg[data-mood='sad'] {
+  filter: grayscale(0.55);
+}
+
+.dog-head,
+.dog-tail {
+  transform-box: view-box;
+}
+
+.dog-head {
+  transform-origin: 120px 150px;
+}
+
+.dog-tail {
+  transform-origin: 168px 150px;
+}
+
+/* 밥주기: 머리를 그릇 쪽으로 숙였다 올린다 */
+.dog.is-eat .dog-head {
+  animation: dogEat 0.45s ease-in-out 3;
+}
+
+@keyframes dogEat {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(14px) rotate(7deg); }
+}
+
+/* 산책: 몸 전체가 좌우로 움직이고 다리가 번갈아 든다 */
+.dog.is-walk {
+  animation: dogWalk 1.2s ease-in-out;
+}
+
+@keyframes dogWalk {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-18px); }
+  75% { transform: translateX(18px); }
+}
+
+.dog.is-walk .leg-a {
+  animation: legA 0.3s ease-in-out infinite alternate;
+}
+
+.dog.is-walk .leg-b {
+  animation: legB 0.3s ease-in-out infinite alternate;
+}
+
+@keyframes legA {
+  from { transform: translateY(0); }
+  to { transform: translateY(-9px); }
+}
+
+@keyframes legB {
+  from { transform: translateY(-9px); }
+  to { transform: translateY(0); }
+}
+
+/* 쓰다듬기: 꼬리를 흔들고 머리를 끄덕인다 */
+.dog.is-pet .dog-tail {
+  animation: wag 0.2s ease-in-out 6 alternate;
+}
+
+.dog.is-pet .dog-head {
+  animation: nod 0.5s ease-in-out 2;
+}
+
+@keyframes wag {
+  from { transform: rotate(-16deg); }
+  to { transform: rotate(16deg); }
+}
+
+@keyframes nod {
+  50% { transform: rotate(-6deg); }
+}
+
+/* 행동 말풍선 */
+.action-bubble {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  font-size: 30px;
+  pointer-events: none;
+  animation: bubble 1.4s ease-out forwards;
+}
+
+@keyframes bubble {
+  0% { opacity: 0; transform: translate(-50%, 10px); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -34px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dog,
+  .dog *,
+  .action-bubble {
+    animation: none !important;
+  }
+}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Bar } from '../components/Bar';
+import { DogSprite } from '../components/DogSprite';
 import { CARE_ACTIONS, CARE_ACTION_ORDER } from '../domain/balance';
 import { cooldownRemaining, resolveBreed } from '../domain/game';
 import { signOut } from '../hooks/useSession';
@@ -47,6 +48,13 @@ export function CareScreen({ pet, coins, now, remote, onCare, onReset }: CareScr
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   // 서버 응답을 기다리는 동안 버튼을 잠가 같은 행동이 연타로 두 번 나가지 않게 한다.
   const [busy, setBusy] = useState(false);
+  // 방금 성공한 행동. 짧게 애니메이션을 재생한 뒤 비운다.
+  const [act, setAct] = useState<CareActionKey | null>(null);
+  useEffect(() => {
+    if (!act) return;
+    const id = window.setTimeout(() => setAct(null), 1500);
+    return () => window.clearTimeout(id);
+  }, [act]);
   const breed = resolveBreed(pet);
 
   useEffect(() => {
@@ -77,6 +85,7 @@ export function CareScreen({ pet, coins, now, remote, onCare, onReset }: CareScr
     try {
       const result = await onCare(action);
       if (result.ok) {
+        if (result.outcome.coins > 0) setAct(action);
         const grew = result.outcome.grew;
         setFeedback({
           tone: 'info',
@@ -103,13 +112,8 @@ export function CareScreen({ pet, coins, now, remote, onCare, onReset }: CareScr
       </div>
 
       <div className="pet-display">
-        <div
-          className="pet-emoji"
-          data-mood={tone === 'sad' ? 'sad' : undefined}
-          style={{ transform: `scale(${growth.current.scale})` }}
-          aria-hidden="true"
-        >
-          {breed.emoji}
+        <div style={{ transform: `scale(${growth.current.scale})`, transformOrigin: 'bottom center' }}>
+          <DogSprite action={act} breedId={pet.breedId} label={`${breed.name} ${pet.name}`} mood={tone} />
         </div>
         <h2 className="pet-name">{pet.name}</h2>
         <p className="pet-breed">
