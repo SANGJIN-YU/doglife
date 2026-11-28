@@ -16,6 +16,10 @@
 
   --danger: #d94f3d;
 
+  /* 외부 브랜드 가이드가 정한 색. 토큰으로만 참조한다. */
+  --brand-kakao: #fee500;
+  --brand-kakao-ink: #191600;
+
   --font-display: 'Fredoka', 'Pretendard', -apple-system, sans-serif;
   --font-body: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 

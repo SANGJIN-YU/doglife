@@ -1,5 +1,5 @@
 import { breedById, breedForMbti } from './breeds';
-import { CARE_ACTIONS, CARE_POINTS_PER_ACTION, INITIAL_SATIETY } from './balance';
+import { CARE_ACTIONS, CARE_ACTION_ORDER, CARE_POINTS_PER_ACTION, INITIAL_SATIETY } from './balance';
 import { stageForCarePoints } from './growth';
 import { clampGauge, projectGauges } from './stats';
 import type {
@@ -76,17 +76,30 @@ export interface CareOutcome {
 
 export type CareActionResult =
   | { ok: true; state: GameState; outcome: CareOutcome }
-  | { ok: false; reason: 'no-pet' | 'unknown-breed' }
+  | { ok: false; reason: 'no-pet' | 'unknown-breed' | 'duplicate' }
   | { ok: false; reason: 'cooldown'; retryAfterMs: number };
 
 /**
  * 케어 행동을 적용한 새 상태를 만든다. 입력을 변경하지 않는 순수 함수이며,
- * 무작위성·시계 참조가 없어 같은 (state, action, now)면 항상 같은 결과가 나온다.
- * Phase B에서 서버가 동일 함수로 클라이언트 결과를 재검증하기 위한 조건이다.
+ * 무작위성·시계 참조가 없어 같은 입력이면 항상 같은 결과가 나온다.
+ *
+ * requestId는 클라이언트가 행동마다 새로 만드는 UUID(멱등성 키)다. 네트워크 재시도로
+ * 같은 요청이 두 번 도달해도 원장 항목 id가 같아지므로 DB unique 제약에서 한 번만 적립된다.
+ * 시각으로 id를 만들면 재시도마다 id가 달라져 이중 적립을 막을 수 없다.
  */
-export function applyCareAction(state: GameState, action: CareActionKey, now: number): CareActionResult {
+export function applyCareAction(
+  state: GameState,
+  action: CareActionKey,
+  now: number,
+  requestId: string,
+): CareActionResult {
   const pet = state.pet;
   if (!pet) return { ok: false, reason: 'no-pet' };
+
+  // 같은 요청이 이미 반영됐다면 상태를 바꾸지 않는다.
+  if (state.ledger.some((entry) => entry.id === requestId)) {
+    return { ok: false, reason: 'duplicate' };
+  }
 
   const breed = resolveBreed(pet);
   if (!breed) return { ok: false, reason: 'unknown-breed' };
@@ -121,9 +134,8 @@ export function applyCareAction(state: GameState, action: CareActionKey, now: nu
     lastActionAt: { ...pet.lastActionAt, [action]: now },
   };
 
-  // 쿨다운이 같은 밀리초 내 재실행을 막으므로 이 조합은 충돌하지 않는다.
   const entry: LedgerEntry = {
-    id: `${pet.id}:${action}:${now}`,
+    id: requestId,
     at: now,
     action,
     coinDelta: spec.coins,
@@ -145,4 +157,18 @@ export function applyCareAction(state: GameState, action: CareActionKey, now: nu
       grew: stage.key !== previousStage.key,
     },
   };
+}
+
+/** 행동 1회로 지급될 수 있는 코인의 최댓값. */
+export const MAX_COINS_PER_ACTION = Math.max(...CARE_ACTION_ORDER.map((action) => CARE_ACTIONS[action].coins));
+
+/**
+ * 로그인 시 로컬 세이브를 서버로 올릴 때의 코인 검증.
+ * 로컬 저장값은 사용자가 고칠 수 있으므로, 케어 포인트로 계산한 이론상 최대 적립액을 넘는 코인은 깎는다.
+ * 원장은 가져오지 않고 서버가 migration 항목 하나로 기록한다.
+ */
+export function capCoinsForMigration(state: GameState): GameState {
+  if (!state.pet) return { ...state, coins: 0, ledger: [] };
+  const ceiling = state.pet.carePoints * MAX_COINS_PER_ACTION;
+  return { ...state, coins: Math.min(state.coins, ceiling), ledger: [] };
 }

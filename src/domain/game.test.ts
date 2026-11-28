@@ -3,12 +3,14 @@ import { CARE_ACTIONS, HOUR, MINUTE } from './balance';
 import { BREEDS } from './breeds';
 import {
   applyCareAction,
+  capCoinsForMigration,
   cooldownRemaining,
   createInitialState,
   createPet,
   LEDGER_LIMIT,
+  MAX_COINS_PER_ACTION,
 } from './game';
-import type { GameState } from './types';
+import type { CareActionKey, GameState } from './types';
 
 const T0 = 1_700_000_000_000;
 
@@ -16,12 +18,12 @@ function stateWithPet(mbti: Parameters<typeof createPet>[0] = 'ENFP', now = T0):
   return { ...createInitialState(), pet: createPet(mbti, '코코', now) };
 }
 
-/** 쿨다운을 피해가며 같은 행동을 n번 반복한다. */
-function repeat(state: GameState, action: 'feed' | 'walk' | 'pet', times: number, startAt: number): GameState {
+/** 요청마다 다른 id를 붙여 쿨다운을 피해가며 같은 행동을 n번 반복한다. */
+function repeat(state: GameState, action: CareActionKey, times: number, startAt: number): GameState {
   let current = state;
   let at = startAt;
   for (let i = 0; i < times; i += 1) {
-    const result = applyCareAction(current, action, at);
+    const result = applyCareAction(current, action, at, `req-${i}`);
     if (!result.ok) throw new Error(`행동 실패: ${result.reason}`);
     current = result.state;
     at += CARE_ACTIONS[action].cooldownMs;
@@ -48,12 +50,12 @@ describe('createPet', () => {
 
 describe('applyCareAction', () => {
   it('강아지가 없으면 거절한다', () => {
-    const result = applyCareAction(createInitialState(), 'feed', T0);
+    const result = applyCareAction(createInitialState(), 'feed', T0, 'r1');
     expect(result).toEqual({ ok: false, reason: 'no-pet' });
   });
 
   it('밥주기가 허기를 채우고 코인을 지급한다', () => {
-    const result = applyCareAction(stateWithPet(), 'feed', T0);
+    const result = applyCareAction(stateWithPet(), 'feed', T0, 'r1');
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.state.pet!.gauges.satiety).toBeGreaterThan(80);
@@ -63,7 +65,7 @@ describe('applyCareAction', () => {
 
   it('산책은 활력을 채우는 대신 허기를 소모한다', () => {
     const before = stateWithPet();
-    const result = applyCareAction(before, 'walk', T0);
+    const result = applyCareAction(before, 'walk', T0, 'r1');
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.state.pet!.gauges.vitality).toBeGreaterThan(before.pet!.gauges.vitality);
@@ -71,45 +73,43 @@ describe('applyCareAction', () => {
   });
 
   it('애정도가 높은 견종일수록 쓰다듬기 획득량이 크다', () => {
-    // 게이지 상한에 걸리지 않도록 충분히 방치한 뒤 비교한다.
     const at = T0 + 12 * HOUR;
-    const warm = applyCareAction(stateWithPet('ISFJ'), 'pet', at); // 애정도 95
-    const aloof = applyCareAction(stateWithPet('INTP'), 'pet', at); // 애정도 40
+    const warm = applyCareAction(stateWithPet('ISFJ'), 'pet', at, 'r1'); // 애정도 95
+    const aloof = applyCareAction(stateWithPet('INTP'), 'pet', at, 'r1'); // 애정도 40
     expect(warm.ok && aloof.ok).toBe(true);
     if (!warm.ok || !aloof.ok) return;
     expect(warm.outcome.gaugeDeltas.affection!).toBeGreaterThan(aloof.outcome.gaugeDeltas.affection!);
   });
 
   it('쿨다운 중에는 남은 시간과 함께 거절한다', () => {
-    const first = applyCareAction(stateWithPet(), 'feed', T0);
+    const first = applyCareAction(stateWithPet(), 'feed', T0, 'r1');
     expect(first.ok).toBe(true);
     if (!first.ok) return;
 
-    const tooSoon = applyCareAction(first.state, 'feed', T0 + MINUTE);
+    const tooSoon = applyCareAction(first.state, 'feed', T0 + MINUTE, 'r2');
     expect(tooSoon.ok).toBe(false);
     if (tooSoon.ok || tooSoon.reason !== 'cooldown') throw new Error('쿨다운으로 거절되어야 한다');
     expect(tooSoon.retryAfterMs).toBe(CARE_ACTIONS.feed.cooldownMs - MINUTE);
   });
 
   it('쿨다운이 끝나면 다시 실행할 수 있다', () => {
-    const first = applyCareAction(stateWithPet(), 'feed', T0);
+    const first = applyCareAction(stateWithPet(), 'feed', T0, 'r1');
     if (!first.ok) throw new Error('첫 행동은 성공해야 한다');
-    const again = applyCareAction(first.state, 'feed', T0 + CARE_ACTIONS.feed.cooldownMs);
+    const again = applyCareAction(first.state, 'feed', T0 + CARE_ACTIONS.feed.cooldownMs, 'r2');
     expect(again.ok).toBe(true);
   });
 
   it('한 행동의 쿨다운이 다른 행동을 막지 않는다', () => {
-    const fed = applyCareAction(stateWithPet(), 'feed', T0);
+    const fed = applyCareAction(stateWithPet(), 'feed', T0, 'r1');
     if (!fed.ok) throw new Error('밥주기는 성공해야 한다');
-    expect(applyCareAction(fed.state, 'pet', T0).ok).toBe(true);
+    expect(applyCareAction(fed.state, 'pet', T0, 'r2').ok).toBe(true);
   });
 
   it('행동 전에 경과 시간만큼 게이지를 먼저 감소시킨다', () => {
     const state = stateWithPet();
-    const result = applyCareAction(state, 'pet', T0 + 10 * HOUR);
+    const result = applyCareAction(state, 'pet', T0 + 10 * HOUR, 'r1');
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    // 10시간 방치했으므로 애정을 채워도 시작값보다 낮아야 한다.
     expect(result.state.pet!.gauges.affection).toBeLessThan(state.pet!.gauges.affection);
   });
 
@@ -121,21 +121,37 @@ describe('applyCareAction', () => {
   it('입력 상태를 변경하지 않는다', () => {
     const before = stateWithPet();
     const snapshot = structuredClone(before);
-    applyCareAction(before, 'feed', T0);
+    applyCareAction(before, 'feed', T0, 'r1');
     expect(before).toEqual(snapshot);
   });
 
   it('같은 입력이면 같은 결과가 나온다 — 서버 재검증의 전제', () => {
     const state = stateWithPet();
-    const a = applyCareAction(state, 'walk', T0 + HOUR);
-    const b = applyCareAction(state, 'walk', T0 + HOUR);
+    const a = applyCareAction(state, 'walk', T0 + HOUR, 'r1');
+    const b = applyCareAction(state, 'walk', T0 + HOUR, 'r1');
     expect(a).toEqual(b);
   });
 
-  it('원장 항목 id가 겹치지 않는다', () => {
-    const state = repeat(stateWithPet(), 'pet', 10, T0);
-    const ids = new Set(state.ledger.map((entry) => entry.id));
-    expect(ids.size).toBe(state.ledger.length);
+  it('원장 항목 id는 요청 id를 그대로 쓴다', () => {
+    const result = applyCareAction(stateWithPet(), 'pet', T0, 'req-abc');
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.state.ledger[0]!.id).toBe('req-abc');
+  });
+
+  it('같은 요청 id가 다시 오면 적립하지 않는다 — 네트워크 재시도 방지', () => {
+    const first = applyCareAction(stateWithPet(), 'feed', T0, 'same-request');
+    if (!first.ok) throw new Error('첫 요청은 성공해야 한다');
+
+    // 재시도는 시각이 달라도 같은 requestId로 온다. 쿨다운보다 먼저 중복으로 걸러져야 한다.
+    const retry = applyCareAction(first.state, 'feed', T0 + 5 * MINUTE, 'same-request');
+    expect(retry).toEqual({ ok: false, reason: 'duplicate' });
+    expect(first.state.coins).toBe(CARE_ACTIONS.feed.coins);
+  });
+
+  it('요청 id가 다르면 같은 행동이라도 각각 적립한다', () => {
+    const state = repeat(stateWithPet(), 'pet', 3, T0);
+    expect(state.coins).toBe(3 * CARE_ACTIONS.pet.coins);
   });
 
   it('코인 합계가 원장 합계와 일치한다', () => {
@@ -153,14 +169,8 @@ describe('applyCareAction', () => {
 
 describe('성장', () => {
   it('케어 포인트가 쌓이면 단계가 올라간다', () => {
-    const state = repeat(stateWithPet(), 'pet', 10, T0);
-    expect(state.pet!.carePoints).toBe(10);
-
-    const result = applyCareAction(
-      repeat(stateWithPet(), 'pet', 9, T0),
-      'pet',
-      T0 + 9 * CARE_ACTIONS.pet.cooldownMs,
-    );
+    const state = repeat(stateWithPet(), 'pet', 9, T0);
+    const result = applyCareAction(state, 'pet', T0 + 9 * CARE_ACTIONS.pet.cooldownMs, 'r-last');
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.outcome.grew).toBe(true);
@@ -168,9 +178,27 @@ describe('성장', () => {
   });
 
   it('단계가 그대로면 성장 플래그가 서지 않는다', () => {
-    const result = applyCareAction(stateWithPet(), 'pet', T0);
+    const result = applyCareAction(stateWithPet(), 'pet', T0, 'r1');
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.outcome.grew).toBe(false);
+  });
+});
+
+describe('capCoinsForMigration', () => {
+  it('케어 포인트로 계산한 이론상 최대치를 넘는 코인을 깎는다', () => {
+    const state = { ...repeat(stateWithPet(), 'pet', 2, T0), coins: 9999 };
+    const capped = capCoinsForMigration(state);
+    expect(capped.coins).toBe(2 * MAX_COINS_PER_ACTION);
+    expect(capped.ledger).toEqual([]);
+  });
+
+  it('정상 범위 안의 코인은 그대로 둔다', () => {
+    const state = { ...repeat(stateWithPet(), 'pet', 4, T0) };
+    expect(capCoinsForMigration(state).coins).toBe(state.coins);
+  });
+
+  it('강아지가 없으면 코인도 0이 된다', () => {
+    expect(capCoinsForMigration({ ...createInitialState(), coins: 50 }).coins).toBe(0);
   });
 });

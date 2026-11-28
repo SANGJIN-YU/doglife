@@ -2,18 +2,20 @@ import { useEffect, useState } from 'react';
 import { Bar } from '../components/Bar';
 import { CARE_ACTIONS, CARE_ACTION_ORDER } from '../domain/balance';
 import { cooldownRemaining, resolveBreed } from '../domain/game';
+import { signOut } from '../hooks/useSession';
 import { growthProgress } from '../domain/growth';
 import { moodMessage, moodTone } from '../domain/mood';
 import { GAUGE_KEYS, GAUGE_LABELS, gaugeStatus, projectGauges } from '../domain/stats';
 import { formatCooldown, formatTogether } from '../utils/time';
-import type { CareActionResult } from '../domain/game';
+import type { CareResponse } from '../hooks/useGame';
 import type { CareActionKey, Pet } from '../domain/types';
 
 interface CareScreenProps {
   pet: Pet;
   coins: number;
   now: number;
-  onCare: (action: CareActionKey) => CareActionResult;
+  remote: boolean;
+  onCare: (action: CareActionKey) => Promise<CareResponse>;
   onReset: () => void;
 }
 
@@ -26,8 +28,25 @@ interface Feedback {
 
 const FEEDBACK_DURATION_MS = 3200;
 
-export function CareScreen({ pet, coins, now, onCare, onReset }: CareScreenProps) {
+function careErrorText(result: Extract<CareResponse, { ok: false }>): string {
+  switch (result.reason) {
+    case 'cooldown': {
+      const wait = 'retryAfterMs' in result ? formatCooldown(result.retryAfterMs) : '';
+      return `아직 쉬는 중이에요. ${wait} 후에 다시 해주세요.`;
+    }
+    case 'network':
+      return '연결이 불안정해요. 잠시 후 다시 눌러주세요.';
+    case 'conflict':
+      return '다른 기기에서 먼저 반영됐어요. 화면을 새로고침해 주세요.';
+    default:
+      return '지금은 할 수 없어요.';
+  }
+}
+
+export function CareScreen({ pet, coins, now, remote, onCare, onReset }: CareScreenProps) {
   const [feedback, setFeedback] = useState<Feedback | null>(null);
+  // 서버 응답을 기다리는 동안 버튼을 잠가 같은 행동이 연타로 두 번 나가지 않게 한다.
+  const [busy, setBusy] = useState(false);
   const breed = resolveBreed(pet);
 
   useEffect(() => {
@@ -52,27 +71,28 @@ export function CareScreen({ pet, coins, now, onCare, onReset }: CareScreenProps
   const growth = growthProgress(pet.carePoints);
   const tone = moodTone(gauges);
 
-  function handleCare(action: CareActionKey) {
-    const result = onCare(action);
-    if (result.ok) {
-      const grew = result.outcome.grew;
-      setFeedback({
-        tone: 'info',
-        key: Date.now(),
-        text: grew
-          ? `${CARE_ACTIONS[action].label} 완료! ${result.outcome.stage.label}(으)로 성장했어요 🎉`
-          : `${CARE_ACTIONS[action].label} 완료! 간식 코인 +${result.outcome.coins}`,
-      });
-      return;
+  async function handleCare(action: CareActionKey) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const result = await onCare(action);
+      if (result.ok) {
+        const grew = result.outcome.grew;
+        setFeedback({
+          tone: 'info',
+          key: Date.now(),
+          text: result.outcome.coins === 0
+            ? '이미 반영된 행동이에요.'
+            : grew
+              ? `${CARE_ACTIONS[action].label} 완료! ${result.outcome.stage.label}(으)로 성장했어요 🎉`
+              : `${CARE_ACTIONS[action].label} 완료! 간식 코인 +${result.outcome.coins}`,
+        });
+        return;
+      }
+      setFeedback({ tone: 'error', key: Date.now(), text: careErrorText(result) });
+    } finally {
+      setBusy(false);
     }
-    setFeedback({
-      tone: 'error',
-      key: Date.now(),
-      text:
-        result.reason === 'cooldown'
-          ? `아직 쉬는 중이에요. ${formatCooldown(result.retryAfterMs)} 후에 다시 해주세요.`
-          : '지금은 할 수 없어요.',
-    });
   }
 
   return (
@@ -135,7 +155,7 @@ export function CareScreen({ pet, coins, now, onCare, onReset }: CareScreenProps
               key={key}
               type="button"
               className="action-btn"
-              disabled={remaining > 0}
+              disabled={busy || remaining > 0}
               onClick={() => handleCare(key)}
               title={spec.hint}
             >
@@ -157,9 +177,17 @@ export function CareScreen({ pet, coins, now, onCare, onReset }: CareScreenProps
             </div>
           )}
         </div>
-        <button type="button" className="link-button" onClick={onReset}>
-          다른 유형으로 다시 시작
-        </button>
+        {remote ? (
+          <div className="care-account">
+            <button type="button" className="link-button" onClick={() => void signOut().then(() => window.location.reload())}>
+              로그아웃
+            </button>
+          </div>
+        ) : (
+          <button type="button" className="link-button" onClick={onReset}>
+            다른 유형으로 다시 시작
+          </button>
+        )}
       </div>
     </div>
   );

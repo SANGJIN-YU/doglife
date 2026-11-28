@@ -8,7 +8,9 @@ MBTI 16유형을 16개 견종에 1:1로 매칭해 결과를 보여주고, 매칭
 
 ## 현재 상태
 
-**Phase A(온보딩 + 코어 케어 루프)가 동작합니다.** 서버 없이 브라우저에서 돌아가고 진행 상황은 로컬에 저장됩니다.
+**Phase A는 로컬에서 동작하고, Phase B(서버 권위 + 소셜 로그인)는 구현과 DB 검증까지 끝났습니다.** Supabase 프로젝트 연결 전에는 로컬 모드로 돌아갑니다. 연결 절차는 [`docs/phase-b-runbook.md`](docs/phase-b-runbook.md)에 있습니다.
+
+Phase A 기능:
 
 - MBTI 선택 → 견종 매칭 리빌 → 이름 짓고 키우기 시작
 - 밥주기 / 산책 / 쓰다듬기 — 행동마다 쿨다운과 간식 코인 지급
@@ -22,9 +24,10 @@ MBTI 16유형을 16개 견종에 1:1로 매칭해 결과를 보여주고, 매칭
 
 ```bash
 npm install
-npm run dev      # 개발 서버
-npm run build    # 타입 검사 + 프로덕션 빌드
-npm test         # 도메인 단위 테스트
+npm run dev          # 개발 서버
+npm run check        # 타입 검사 + 단위 테스트 + 빌드
+npm run verify:db    # 로컬 PostgreSQL에서 마이그레이션·RLS·멱등성 검사
+npm run sync:domain  # src/domain을 Edge Function 번들 위치로 복사
 ```
 
 모바일 화면(최대 폭 420px) 기준으로 만들어져 있어, 브라우저 개발자도구의 모바일 뷰에서 보는 편이 실제에 가깝습니다.
@@ -40,7 +43,13 @@ src/hooks/        도메인 결과를 React 상태로 배선
 src/screens/      화면
 src/components/   표시 전용 컴포넌트
 
-docs/architecture.md        설계 — Phase B를 염두에 둔 구조와 Supabase 스키마 초안
+supabase/migrations/        DB 스키마, RLS, 서버 함수
+supabase/functions/game/    게임 서버(Edge Function). 판정은 도메인 복사본으로 한다
+supabase/tests/             DB 검증 SQL
+
+docs/architecture.md        설계 — 권위 이관 원칙과 스키마
+docs/phase-b-runbook.md     Supabase 연결과 배포 절차
+docs/design-library.md      Figma 디자인 라이브러리 위치와 구조
 docs/game-expansion-spec.md 육성 게임 확장 스펙 (원본)
 prototype/                  React 이전의 단일 HTML 프로토타입
 ```
@@ -60,7 +69,7 @@ Phase B에서 서버를 도입할 때 게임 규칙을 두 번 쓰지 않도록,
 | 단계 | 내용 | 백엔드 | 상태 |
 |---|---|---|---|
 | **A** | 온보딩 + 코어 케어 루프 (밥·산책·스킨십, 스탯 감소, 성장 단계) | 불필요 (로컬 저장) | 구현됨 |
-| **B** | 경제 + 수집 (간식 코인, 상점, 코스튬) | Supabase 도입, 재화 로직은 서버 검증 필수 | 설계됨 |
+| **B** | 경제 + 수집 (간식 코인, 상점, 코스튬) | Supabase 도입, 재화 로직은 서버 검증 필수 | 서버 권위·소셜 로그인 구현됨, 상점·수집 미착수 |
 | **C** | 소셜 (친구, 방문, 주간 랭킹, 선물) | Supabase Auth + 랭킹 집계 | 미착수 |
 | **D** | 라이브옵스 (시즌 이벤트, 신규 아이템 공급) | 상시 운영 리소스 | 미착수 |
 
