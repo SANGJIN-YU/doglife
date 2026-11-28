@@ -4,7 +4,7 @@ import { callGame } from '../data/gameApi';
 import { applyCareAction, createInitialState, createPet, resolveBreed } from '../domain/game';
 import { stageForCarePoints } from '../domain/growth';
 import type { CareActionResult } from '../domain/game';
-import type { CareActionKey, GameState, MbtiCode } from '../domain/types';
+import type { CareActionKey, GameState } from '../domain/types';
 
 /** 화면이 받는 케어 결과. 네트워크·서버 사유도 같은 형태로 다룬다. */
 export type CareResponse =
@@ -20,7 +20,7 @@ export interface UseGameResult {
   synced: boolean;
   state: GameState;
   /** 원격 모드에서 세션이 있어야 시작할 수 있다. 호출부가 로그인 게이트를 먼저 띄운다. */
-  startRaising: (mbti: MbtiCode, name: string) => Promise<boolean>;
+  startRaising: (breedId: string, name: string) => Promise<boolean>;
   care: (action: CareActionKey) => Promise<CareResponse>;
   /** 로컬 모드 전용. 원격 모드에서는 아무것도 하지 않는다(서버 데이터 보호). */
   reset: () => void;
@@ -85,9 +85,9 @@ export function useGame({ remote, signedIn }: Options): UseGameResult {
   }, [remote, signedIn, state]);
 
   const startRaising = useCallback(
-    async (mbti: MbtiCode, name: string): Promise<boolean> => {
+    async (breedId: string, name: string): Promise<boolean> => {
       const base = state ?? createInitialState();
-      const pet = createPet(mbti, name, Date.now());
+      const pet = createPet(breedId, name, Date.now());
       if (!remote) {
         setState({ ...base, pet });
         return true;

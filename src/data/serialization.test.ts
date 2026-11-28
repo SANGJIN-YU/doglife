@@ -10,7 +10,7 @@ function roundTrip(state: unknown) {
 
 describe('parseGameState', () => {
   it('저장한 상태를 그대로 복원한다', () => {
-    const state = { ...createInitialState(), pet: createPet('ENFP', '코코', T0), coins: 12 };
+    const state = { ...createInitialState(), pet: createPet('golden-retriever', '코코', T0), coins: 12 };
     expect(roundTrip(state)).toEqual(state);
   });
 
@@ -29,12 +29,12 @@ describe('parseGameState', () => {
   });
 
   it('알 수 없는 견종이면 강아지를 버린다', () => {
-    const state = { ...createInitialState(), pet: { ...createPet('ENFP', '코코', T0), breedId: '없는견종' } };
+    const state = { ...createInitialState(), pet: { ...createPet('golden-retriever', '코코', T0), breedId: '없는견종' } };
     expect(roundTrip(state)?.pet).toBeNull();
   });
 
   it('조작된 게이지를 범위 안으로 자른다', () => {
-    const pet = createPet('ENFP', '코코', T0);
+    const pet = createPet('golden-retriever', '코코', T0);
     const state = { ...createInitialState(), pet: { ...pet, gauges: { satiety: 9999, affection: -5, vitality: 50 } } };
     expect(roundTrip(state)?.pet?.gauges).toEqual({ satiety: 100, affection: 0, vitality: 50 });
   });

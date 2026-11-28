@@ -4,15 +4,6 @@
  * 클라이언트가 보낸 결과를 재검증하기 위한 제약이다. (docs/architecture.md 참고)
  */
 
-export const MBTI_CODES = [
-  'ENFP', 'ENFJ', 'ENTP', 'ENTJ',
-  'ESFP', 'ESFJ', 'ESTP', 'ESTJ',
-  'INFP', 'INFJ', 'INTP', 'INTJ',
-  'ISFP', 'ISFJ', 'ISTJ', 'ISTP',
-] as const;
-
-export type MbtiCode = (typeof MBTI_CODES)[number];
-
 /** 견종 성향. 0~100. 게임 내에서는 변하지 않는 영구 스탯이다. */
 export interface BreedTraits {
   /** 활력 게이지 감소 속도 */
@@ -42,7 +33,6 @@ export type CareActionKey = 'feed' | 'walk' | 'pet';
 
 export interface Pet {
   id: string;
-  mbti: MbtiCode;
   breedId: string;
   name: string;
   bornAt: number;

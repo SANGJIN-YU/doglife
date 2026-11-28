@@ -2,36 +2,36 @@ import { useEffect, useState } from 'react';
 import { CareScreen } from './screens/CareScreen';
 import { IntroScreen } from './screens/IntroScreen';
 import { LoginScreen } from './screens/LoginScreen';
-import { MbtiSelectScreen } from './screens/MbtiSelectScreen';
+import { BreedSelectScreen } from './screens/BreedSelectScreen';
 import { RevealScreen } from './screens/RevealScreen';
 import { useGame } from './hooks/useGame';
 import { useNow } from './hooks/useNow';
 import { useSession } from './hooks/useSession';
 import { remoteEnabled } from './data/supabase';
-import type { MbtiCode } from './domain/types';
+import type { Breed } from './domain/types';
 
 type Onboarding =
   | { name: 'intro' }
   | { name: 'select' }
-  | { name: 'reveal'; mbti: MbtiCode }
+  | { name: 'reveal'; breed: Breed }
   | { name: 'login' };
 
 /**
- * 로그인 후 돌아왔을 때 이어서 시작하기 위해 고른 유형과 이름을 잠시 보관한다.
+ * 로그인 후 돌아왔을 때 이어서 시작하기 위해 고른 견종과 이름을 잠시 보관한다.
  * 소셜 로그인은 페이지를 떠났다 돌아오므로 메모리 상태로는 유지되지 않는다.
  */
 const PENDING_KEY = 'doglife.pendingStart';
 
-function readPending(): { mbti: MbtiCode; name: string } | null {
+function readPending(): { breedId: string; name: string } | null {
   try {
     const raw = sessionStorage.getItem(PENDING_KEY);
-    return raw ? (JSON.parse(raw) as { mbti: MbtiCode; name: string }) : null;
+    return raw ? (JSON.parse(raw) as { breedId: string; name: string }) : null;
   } catch {
     return null;
   }
 }
 
-function writePending(value: { mbti: MbtiCode; name: string }) {
+function writePending(value: { breedId: string; name: string }) {
   try {
     sessionStorage.setItem(PENDING_KEY, JSON.stringify(value));
   } catch {
@@ -60,10 +60,10 @@ export function App() {
     const pending = readPending();
     if (!pending) return;
     clearPending();
-    void game.startRaising(pending.mbti, pending.name).then((ok) => {
+    void game.startRaising(pending.breedId, pending.name).then((ok) => {
       if (!ok) setOnboarding({ name: 'login' });
     });
-    // startRaising은 상태에 따라 바뀌지만 이 효과는 동기화 완료 시점에 한 번만 돌면 된다.
+    // 이 효과는 동기화가 끝난 시점에 한 번만 돌면 된다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signedIn, game.synced]);
 
@@ -91,13 +91,13 @@ export function App() {
     setOnboarding({ name: 'intro' });
   }
 
-  async function handleStart(name: string, mbti: MbtiCode) {
+  async function handleStart(name: string, breed: Breed) {
     if (remoteEnabled && !signedIn) {
-      writePending({ mbti, name });
+      writePending({ breedId: breed.id, name });
       setOnboarding({ name: 'login' });
       return;
     }
-    const ok = await game.startRaising(mbti, name);
+    const ok = await game.startRaising(breed.id, name);
     if (!ok) setOnboarding({ name: 'login' });
   }
 
@@ -115,13 +115,13 @@ export function App() {
       ) : onboarding.name === 'intro' ? (
         <IntroScreen onStart={() => setOnboarding({ name: 'select' })} />
       ) : onboarding.name === 'select' ? (
-        <MbtiSelectScreen onSelect={(mbti) => setOnboarding({ name: 'reveal', mbti })} />
+        <BreedSelectScreen onSelect={(breed) => setOnboarding({ name: 'reveal', breed })} />
       ) : onboarding.name === 'login' ? (
         <LoginScreen onBack={() => setOnboarding({ name: 'intro' })} />
       ) : (
         <RevealScreen
-          mbti={onboarding.mbti}
-          onStartRaising={(name) => void handleStart(name, onboarding.mbti)}
+          breed={onboarding.breed}
+          onStartRaising={(name) => void handleStart(name, onboarding.breed)}
           onBack={() => setOnboarding({ name: 'select' })}
         />
       )}

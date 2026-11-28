@@ -1,8 +1,7 @@
 import { STATE_VERSION, createInitialState } from '../domain/game';
-import { MBTI_CODES } from '../domain/types';
 import { breedById } from '../domain/breeds';
 import { clampGauge } from '../domain/stats';
-import type { CareActionKey, GameState, LedgerEntry, MbtiCode, Pet } from '../domain/types';
+import type { CareActionKey, GameState, LedgerEntry, Pet } from '../domain/types';
 
 /**
  * 저장된 값은 사용자가 편집할 수 있으므로 신뢰하지 않는다.
@@ -21,9 +20,6 @@ function finiteNumber(value: unknown, fallback: number): number {
 
 function parsePet(raw: unknown): Pet | null {
   if (!isRecord(raw)) return null;
-
-  const mbti = raw['mbti'];
-  if (typeof mbti !== 'string' || !(MBTI_CODES as readonly string[]).includes(mbti)) return null;
 
   const breedId = raw['breedId'];
   if (typeof breedId !== 'string' || !breedById(breedId)) return null;
@@ -45,7 +41,6 @@ function parsePet(raw: unknown): Pet | null {
 
   return {
     id,
-    mbti: mbti as MbtiCode,
     breedId,
     name: typeof raw['name'] === 'string' && raw['name'].trim() ? raw['name'] : '이름 없는 강아지',
     bornAt: finiteNumber(raw['bornAt'], now),

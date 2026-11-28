@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { BREEDS } from './breeds';
+const breed = (id: string) => {
+  const b = BREEDS[id];
+  if (!b) throw new Error(`없는 견종: ${id}`);
+  return b;
+};
+
 import { HOUR } from './balance';
 import { clampGauge, decayRatesPerHour, gaugeStatus, projectGauges } from './stats';
 import { createPet } from './game';
@@ -42,34 +48,34 @@ describe('decayRatesPerHour', () => {
 
 describe('projectGauges', () => {
   it('경과 시간이 0이면 스냅샷을 그대로 돌려준다', () => {
-    const pet = createPet('ENFP', '코코', T0);
-    expect(projectGauges(pet, BREEDS.ENFP.traits, T0)).toEqual(pet.gauges);
+    const pet = createPet('golden-retriever', '코코', T0);
+    expect(projectGauges(pet, breed('golden-retriever').traits, T0)).toEqual(pet.gauges);
   });
 
   it('시간이 지나면 게이지가 감소한다', () => {
-    const pet = createPet('ENFP', '코코', T0);
-    const later = projectGauges(pet, BREEDS.ENFP.traits, T0 + 3 * HOUR);
+    const pet = createPet('golden-retriever', '코코', T0);
+    const later = projectGauges(pet, breed('golden-retriever').traits, T0 + 3 * HOUR);
     expect(later.satiety).toBeLessThan(pet.gauges.satiety);
     expect(later.affection).toBeLessThan(pet.gauges.affection);
     expect(later.vitality).toBeLessThan(pet.gauges.vitality);
   });
 
   it('아무리 오래 방치해도 0 아래로 내려가지 않는다', () => {
-    const pet = createPet('ENFP', '코코', T0);
-    const abandoned = projectGauges(pet, BREEDS.ENFP.traits, T0 + 1000 * HOUR);
+    const pet = createPet('golden-retriever', '코코', T0);
+    const abandoned = projectGauges(pet, breed('golden-retriever').traits, T0 + 1000 * HOUR);
     expect(abandoned).toEqual({ satiety: 0, affection: 0, vitality: 0 });
   });
 
   it('시계가 뒤로 가도 게이지가 회복되지 않는다', () => {
-    const pet = createPet('ENFP', '코코', T0);
-    expect(projectGauges(pet, BREEDS.ENFP.traits, T0 - 10 * HOUR)).toEqual(pet.gauges);
+    const pet = createPet('golden-retriever', '코코', T0);
+    expect(projectGauges(pet, breed('golden-retriever').traits, T0 - 10 * HOUR)).toEqual(pet.gauges);
   });
 
   it('같은 입력이면 항상 같은 값이 나온다 — 서버 재검증의 전제', () => {
-    const pet = createPet('INFJ', '보리', T0);
+    const pet = createPet('border-collie', '보리', T0);
     const at = T0 + 5 * HOUR;
-    expect(projectGauges(pet, BREEDS.INFJ.traits, at)).toEqual(
-      projectGauges(pet, BREEDS.INFJ.traits, at),
+    expect(projectGauges(pet, breed('border-collie').traits, at)).toEqual(
+      projectGauges(pet, breed('border-collie').traits, at),
     );
   });
 });

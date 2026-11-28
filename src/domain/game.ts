@@ -1,4 +1,4 @@
-import { breedById, breedForMbti } from './breeds';
+import { breedById } from './breeds';
 import { CARE_ACTIONS, CARE_ACTION_ORDER, CARE_POINTS_PER_ACTION, INITIAL_SATIETY } from './balance';
 import { stageForCarePoints } from './growth';
 import { clampGauge, projectGauges } from './stats';
@@ -10,7 +10,6 @@ import type {
   Gauges,
   GrowthStage,
   LedgerEntry,
-  MbtiCode,
   Pet,
 } from './types';
 
@@ -28,14 +27,14 @@ export function createInitialState(): GameState {
 }
 
 /**
- * 매칭된 견종의 특성치를 초기 게이지로 삼는다.
+ * 고른 견종의 특성치를 초기 게이지로 삼는다.
  * 허기만은 대응되는 특성이 없어 고정값에서 시작한다.
  */
-export function createPet(mbti: MbtiCode, name: string, now: number): Pet {
-  const breed = breedForMbti(mbti);
+export function createPet(breedId: string, name: string, now: number): Pet {
+  const breed = breedById(breedId);
+  if (!breed) throw new Error(`알 수 없는 견종: ${breedId}`);
   return {
     id: `${breed.id}-${now}`,
-    mbti,
     breedId: breed.id,
     name: name.trim() || breed.name,
     bornAt: now,

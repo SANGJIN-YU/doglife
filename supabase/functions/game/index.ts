@@ -11,7 +11,7 @@ import { applyCareAction, capCoinsForMigration } from './_shared/domain/game.ts'
 import { breedById } from './_shared/domain/breeds.ts';
 import { clampGauge } from './_shared/domain/stats.ts';
 import { growthProgress } from './_shared/domain/growth.ts';
-import { MBTI_CODES, type CareActionKey, type GameState, type Pet } from './_shared/domain/types.ts';
+import type { CareActionKey, GameState, Pet } from './_shared/domain/types.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -28,7 +28,6 @@ const MAX_CONFLICT_RETRIES = 3;
 
 interface PetRow {
   id: string;
-  mbti: string;
   breed_id: string;
   name: string;
   born_at: string;
@@ -54,7 +53,6 @@ function rowToPet(r: PetRow): Pet {
   if (pet !== undefined) lastActionAt.pet = pet;
   return {
     id: r.id,
-    mbti: r.mbti as Pet['mbti'],
     breedId: r.breed_id,
     name: r.name,
     bornAt: Date.parse(r.born_at),
@@ -161,7 +159,6 @@ async function handleCare(admin: SupabaseClient, playerId: string, body: Record<
 function parsePetForImport(raw: unknown): Pet | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const p = raw as Record<string, unknown>;
-  if (typeof p.mbti !== 'string' || !(MBTI_CODES as readonly string[]).includes(p.mbti)) return null;
   if (typeof p.breedId !== 'string' || !breedById(p.breedId)) return null;
   if (typeof p.name !== 'string' || p.name.trim().length < 1 || p.name.length > 12) return null;
   const g = (p.gauges ?? {}) as Record<string, unknown>;
@@ -170,7 +167,6 @@ function parsePetForImport(raw: unknown): Pet | null {
   const now = Date.now();
   return {
     id: 'import',
-    mbti: p.mbti as Pet['mbti'],
     breedId: p.breedId,
     name: p.name.trim(),
     bornAt: typeof p.bornAt === 'number' ? p.bornAt : now,
@@ -197,7 +193,6 @@ async function handleImport(admin: SupabaseClient, playerId: string, body: Recor
     p_player: playerId,
     p_request_id: requestId,
     p_pet: {
-      mbti: pet.mbti,
       breedId: pet.breedId,
       name: pet.name,
       bornAt: new Date(pet.bornAt).toISOString(),

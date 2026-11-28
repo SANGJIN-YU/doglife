@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { CARE_ACTIONS, HOUR, MINUTE } from './balance';
-import { BREEDS, complementOf } from './breeds';
+import { BREEDS } from './breeds';
+const breed = (id: string) => {
+  const b = BREEDS[id];
+  if (!b) throw new Error(`없는 견종: ${id}`);
+  return b;
+};
+
 import {
   applyCareAction,
   capCoinsForMigration,
@@ -10,12 +16,12 @@ import {
   LEDGER_LIMIT,
   MAX_COINS_PER_ACTION,
 } from './game';
-import type { CareActionKey, GameState, MbtiCode } from './types';
+import type { CareActionKey, GameState } from './types';
 
 const T0 = 1_700_000_000_000;
 
-function stateWithPet(mbti: Parameters<typeof createPet>[0] = 'ENFP', now = T0): GameState {
-  return { ...createInitialState(), pet: createPet(mbti, '코코', now) };
+function stateWithPet(breedId: string = 'golden-retriever', now = T0): GameState {
+  return { ...createInitialState(), pet: createPet(breedId, '코코', now) };
 }
 
 /** 요청마다 다른 id를 붙여 쿨다운을 피해가며 같은 행동을 n번 반복한다. */
@@ -33,17 +39,17 @@ function repeat(state: GameState, action: CareActionKey, times: number, startAt:
 
 describe('createPet', () => {
   it('견종 특성치를 초기 게이지로 삼는다', () => {
-    const pet = createPet('ISFJ', '보리', T0);
-    expect(pet.gauges.affection).toBe(BREEDS.ISFJ.traits.affection);
-    expect(pet.gauges.vitality).toBe(BREEDS.ISFJ.traits.energy);
+    const pet = createPet('cavalier-king-charles-spaniel', '보리', T0);
+    expect(pet.gauges.affection).toBe(breed('cavalier-king-charles-spaniel').traits.affection);
+    expect(pet.gauges.vitality).toBe(breed('cavalier-king-charles-spaniel').traits.energy);
   });
 
   it('이름이 비어 있으면 견종명을 쓴다', () => {
-    expect(createPet('ENFP', '   ', T0).name).toBe(BREEDS.ENFP.name);
+    expect(createPet('golden-retriever', '   ', T0).name).toBe(breed('golden-retriever').name);
   });
 
   it('쿨다운 없이 시작한다', () => {
-    const pet = createPet('ENFP', '코코', T0);
+    const pet = createPet('golden-retriever', '코코', T0);
     expect(cooldownRemaining(pet, 'feed', T0)).toBe(0);
   });
 });
@@ -75,8 +81,8 @@ describe('applyCareAction', () => {
   it('애정도가 높은 견종일수록 쓰다듬기 획득량이 크다', () => {
     const at = T0 + 12 * HOUR;
     // 특성치가 가장 높은 유형과 가장 낮은 유형을 골라 비교한다(매칭 표가 바뀌어도 유효하도록).
-    const codes = Object.keys(BREEDS) as MbtiCode[];
-    const sorted = [...codes].sort((a, b) => BREEDS[a].traits.affection - BREEDS[b].traits.affection);
+    const codes = Object.keys(BREEDS);
+    const sorted = [...codes].sort((a, b) => breed(a).traits.affection - breed(b).traits.affection);
     const aloofCode = sorted[0]!;
     const warmCode = sorted[sorted.length - 1]!;
     const warm = applyCareAction(stateWithPet(warmCode), 'pet', at, 'r1');
@@ -208,25 +214,3 @@ describe('capCoinsForMigration', () => {
   });
 });
 
-describe('반대 유형 매칭', () => {
-  it('네 글자를 모두 뒤집는다', () => {
-    expect(complementOf('ENFP')).toBe('ISTJ');
-    expect(complementOf('ESFP')).toBe('INTJ');
-  });
-
-  it('두 번 적용하면 원래 유형이 된다', () => {
-    for (const code of Object.keys(BREEDS) as MbtiCode[]) {
-      expect(complementOf(complementOf(code))).toBe(code);
-    }
-  });
-
-  it('사용자 유형에 반대 유형 견종이 매칭된다', () => {
-    expect(BREEDS.ENFP.id).toBe('great-pyrenees');
-    expect(BREEDS.ENFP.name).toBe('그레이트 피레니즈');
-  });
-
-  it('16개 유형이 서로 다른 견종을 받는다', () => {
-    const ids = new Set(Object.values(BREEDS).map((b) => b.id));
-    expect(ids.size).toBe(16);
-  });
-});

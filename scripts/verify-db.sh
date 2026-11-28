@@ -8,5 +8,6 @@ psql -q -v ON_ERROR_STOP=1 -d postgres -c "DROP DATABASE IF EXISTS ${DB}" -c "CR
 psql -q -v ON_ERROR_STOP=1 -d "$DB" \
   -f supabase/tests/stubs.sql \
   -f supabase/migrations/0001_game_core.sql \
+  -f supabase/migrations/0003_breed_select.sql \
   -f supabase/tests/0001_game_core_test.sql
 echo "db verification passed: ${DB}"

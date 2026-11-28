@@ -12,7 +12,7 @@ export function IntroScreen({ onStart }: IntroScreenProps) {
           <br />
           강아지 찾기
         </h1>
-        <p>당신과 반대 기질을 가진 강아지를 찾아드려요. 내가 부족한 부분을 채워주는 짝꿍을 직접 키워 보세요.</p>
+        <p>30가지 강아지 중 함께할 친구를 골라 보세요. 고른 친구의 기질이 그대로 시작 스탯이 돼요.</p>
       </div>
       <button type="button" className="btn-primary" onClick={onStart}>
         내 MBTI로 찾기

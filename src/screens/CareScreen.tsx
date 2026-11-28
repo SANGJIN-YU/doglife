@@ -117,7 +117,7 @@ export function CareScreen({ pet, coins, now, remote, onCare, onReset }: CareScr
         </div>
         <h2 className="pet-name">{pet.name}</h2>
         <p className="pet-breed">
-          {breed.name} · {pet.mbti} · {formatTogether(Math.max(0, now - pet.bornAt))}
+          {breed.name} · {formatTogether(Math.max(0, now - pet.bornAt))}
         </p>
         <p className="pet-mood">{moodMessage(pet.name, gauges)}</p>
       </div>
@@ -189,7 +189,7 @@ export function CareScreen({ pet, coins, now, remote, onCare, onReset }: CareScr
           </div>
         ) : (
           <button type="button" className="link-button" onClick={onReset}>
-            다른 유형으로 다시 시작
+            다른 강아지 고르기
           </button>
         )}
       </div>

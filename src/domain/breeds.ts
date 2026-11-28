@@ -1,144 +1,229 @@
-import type { Breed, MbtiCode } from './types';
-
-/** 반대 유형. 네 글자를 모두 뒤집는다. 두 번 적용하면 원래 유형이 된다. */
-export function complementOf(mbti: MbtiCode): MbtiCode {
-  const flip: Record<string, string> = { E: 'I', I: 'E', S: 'N', N: 'S', T: 'F', F: 'T', J: 'P', P: 'J' };
-  return Array.from(mbti, (c) => flip[c] ?? c).join('') as MbtiCode;
-}
+import type { Breed } from './types';
 
 /**
- * MBTI 16유형 ↔ 16견종 1:1 매핑. 사용자 유형에는 반대 유형(E↔I, S↔N, T↔F, J↔P)의 강아지가 짝지어진다.
- * 키는 사용자의 MBTI이고, 값은 그 사람을 보완하는 견종이다.
- * 견종명·설명·특성치는 prototype/mbti-dog-match.html의 BREED_MATCH를 그대로 옮긴 것이다.
- *
- * 이 매칭은 재미로 보는 콘텐츠이며 과학적 근거를 주장하지 않는다.
+ * 선택 가능한 강아지 30종. 사용자는 이 목록에서 직접 고른다.
+ * 특성치(0~100)는 게임 밸런스용 수치이며, 과학적 근거를 주장하지 않는다.
+ * id는 저장 포맷의 키이므로 바꾸면 기존 강아지 데이터가 깨진다.
  */
-export const BREEDS: Record<MbtiCode, Breed> = {
-  ENFP: {
-    id: 'great-pyrenees',
-    name: '그레이트 피레니즈',
-    emoji: '🐻',
-    description: '차분하고 믿음직한 성격. 당신의 즉흥적인 에너지를 안정적으로 받쳐주고, 지칠 때 곁을 지켜줘요.',
-    traits: { energy: 40, independence: 60, affection: 60, trainability: 65 },
-  },
-  ENFJ: {
-    id: 'whippet',
-    name: '휘핏',
-    emoji: '🐕',
-    description: '혼자만의 시간을 존중하는 쿨한 성격. 사람을 너무 많이 챙기느라 지친 당신에게 적당한 거리를 알려줘요.',
-    traits: { energy: 60, independence: 75, affection: 45, trainability: 50 },
-  },
-  ENTP: {
-    id: 'cavalier-king-charles-spaniel',
-    name: '카발리에 킹 찰스 스패니얼',
-    emoji: '🐕',
-    description: '다정하고 헌신적인 성격. 끝없이 떠오르는 아이디어 대신, 안정된 애정으로 당신을 채워줘요.',
-    traits: { energy: 45, independence: 15, affection: 95, trainability: 70 },
-  },
-  ENTJ: {
-    id: 'french-bulldog',
-    name: '프렌치 불도그',
-    emoji: '🐶',
-    description: '느긋하고 감성적인 성격. 목표를 향해 달리는 당신에게 잠시 멈춰 여유를 느끼는 법을 가르쳐줘요.',
-    traits: { energy: 30, independence: 40, affection: 80, trainability: 55 },
-  },
-  ESFP: {
-    id: 'standard-poodle',
-    name: '스탠다드 푸들',
-    emoji: '🐩',
-    description: '똑똑하고 계획적인 성격. 즉흥적인 당신 곁에서 일을 차분히 정리해 주는 든든한 참모예요.',
-    traits: { energy: 65, independence: 60, affection: 60, trainability: 90 },
-  },
-  ESFJ: {
-    id: 'chow-chow',
-    name: '차우차우',
-    emoji: '🦁',
-    description: '독립적이고 자기 페이스를 지키는 성격. 남의 눈치를 보는 당신에게 자기만의 시간을 알려줘요.',
-    traits: { energy: 35, independence: 90, affection: 40, trainability: 35 },
-  },
-  ESTP: {
-    id: 'border-collie',
-    name: '보더 콜리',
-    emoji: '🐕',
-    description: '깊이 생각하고 신중한 성격. 순간의 행동이 앞서는 당신에게 방향을 잡아주는 나침반이에요.',
-    traits: { energy: 85, independence: 40, affection: 65, trainability: 95 },
-  },
-  ESTJ: {
-    id: 'shiba-inu',
-    name: '시바견',
-    emoji: '🦊',
-    description: '섬세하고 자기만의 세계가 뚜렷한 성격. 원칙이 단단한 당신의 마음을 부드럽게 풀어줘요.',
-    traits: { energy: 55, independence: 85, affection: 50, trainability: 40 },
-  },
-  INFP: {
-    id: 'german-shepherd',
-    name: '저먼 셰퍼드',
-    emoji: '🐕‍🦺',
-    description: '책임감 있고 체계적인 성격. 머릿속 세계를 현실의 루틴으로 옮기도록 함께 이끌어줘요.',
-    traits: { energy: 75, independence: 45, affection: 65, trainability: 95 },
-  },
-  INFJ: {
-    id: 'dalmatian',
-    name: '달마시안',
-    emoji: '🐆',
-    description: '대담하고 활동적인 성격. 혼자 깊이 빠져드는 당신을 밖으로 끌어내 몸으로 즐기게 해줘요.',
-    traits: { energy: 95, independence: 60, affection: 55, trainability: 55 },
-  },
-  INTP: {
-    id: 'cocker-spaniel',
-    name: '코카 스파니엘',
-    emoji: '🐕',
-    description: '다정하고 배려 깊은 성격. 생각에 빠져 놓치기 쉬운 사람의 마음을 챙기도록 도와줘요.',
-    traits: { energy: 55, independence: 20, affection: 90, trainability: 75 },
-  },
-  INTJ: {
-    id: 'beagle',
-    name: '비글',
-    emoji: '🐶',
-    description: '사교적이고 즉흥적인 분위기 메이커. 계획 밖에 있는 즐거움을 알려주는 친구예요.',
-    traits: { energy: 80, independence: 50, affection: 70, trainability: 45 },
-  },
-  ISFP: {
-    id: 'doberman-pinscher',
-    name: '도베르만 핀셔',
-    emoji: '🐕',
-    description: '카리스마 있고 목표 지향적인 성격. 망설이는 당신에게 한 걸음 내디딜 용기를 줘요.',
-    traits: { energy: 70, independence: 55, affection: 60, trainability: 85 },
-  },
-  ISFJ: {
-    id: 'jack-russell-terrier',
-    name: '잭 러셀 테리어',
-    emoji: '🐩',
-    description: '끊임없이 호기심 많고 장난기 넘치는 성격. 익숙한 하루에 새로운 재미를 더해줘요.',
-    traits: { energy: 90, independence: 60, affection: 55, trainability: 50 },
-  },
-  ISTJ: {
+export const BREED_CATALOG: readonly Breed[] = [
+  {
     id: 'golden-retriever',
     name: '골든 리트리버',
     emoji: '🐕‍🦺',
-    description: '밝고 사교적인 성격. 원칙을 잠시 내려놓고 사람과 새로운 경험을 즐기도록 이끌어줘요.',
+    description: '밝고 다정한 성격. 사람과 노는 걸 좋아해요.',
     traits: { energy: 75, independence: 30, affection: 90, trainability: 80 },
   },
-  ISTP: {
+  {
     id: 'labrador-retriever',
     name: '래브라도 리트리버',
     emoji: '🦮',
-    description: '온화하게 주변을 챙기는 성격. 혼자 해결하려는 당신에게 함께 나누는 법을 알려줘요.',
+    description: '온화하고 주변을 잘 챙기는 성격.',
     traits: { energy: 80, independence: 25, affection: 85, trainability: 90 },
   },
-};
+  {
+    id: 'jack-russell-terrier',
+    name: '잭 러셀 테리어',
+    emoji: '🐩',
+    description: '장난기 넘치고 에너지가 많은 성격.',
+    traits: { energy: 90, independence: 60, affection: 55, trainability: 50 },
+  },
+  {
+    id: 'doberman-pinscher',
+    name: '도베르만 핀셔',
+    emoji: '🐕',
+    description: '카리스마 있고 목표 지향적인 리더 기질.',
+    traits: { energy: 70, independence: 55, affection: 60, trainability: 85 },
+  },
+  {
+    id: 'beagle',
+    name: '비글',
+    emoji: '🐶',
+    description: '사교적이고 호기심 많은 분위기 메이커.',
+    traits: { energy: 80, independence: 50, affection: 70, trainability: 45 },
+  },
+  {
+    id: 'cocker-spaniel',
+    name: '코카 스파니엘',
+    emoji: '🐕',
+    description: '배려심 많고 세심한 성격.',
+    traits: { energy: 55, independence: 20, affection: 90, trainability: 75 },
+  },
+  {
+    id: 'dalmatian',
+    name: '달마시안',
+    emoji: '🐆',
+    description: '대담하고 활동적인 행동파.',
+    traits: { energy: 95, independence: 60, affection: 55, trainability: 55 },
+  },
+  {
+    id: 'german-shepherd',
+    name: '저먼 셰퍼드',
+    emoji: '🐕‍🦺',
+    description: '책임감이 강하고 규칙을 잘 따르는 성격.',
+    traits: { energy: 75, independence: 45, affection: 65, trainability: 95 },
+  },
+  {
+    id: 'shiba-inu',
+    name: '시바견',
+    emoji: '🦊',
+    description: '섬세하고 자기만의 세계가 뚜렷한 성격.',
+    traits: { energy: 55, independence: 85, affection: 50, trainability: 40 },
+  },
+  {
+    id: 'border-collie',
+    name: '보더 콜리',
+    emoji: '🐕',
+    description: '관찰력이 뛰어나고 영리한 성격.',
+    traits: { energy: 85, independence: 40, affection: 65, trainability: 95 },
+  },
+  {
+    id: 'chow-chow',
+    name: '차우차우',
+    emoji: '🦁',
+    description: '독립적이고 자기 페이스를 지키는 성격.',
+    traits: { energy: 35, independence: 90, affection: 40, trainability: 35 },
+  },
+  {
+    id: 'standard-poodle',
+    name: '스탠다드 푸들',
+    emoji: '🐩',
+    description: '똑똑하고 전략적인 성격. 훈련을 즐겨요.',
+    traits: { energy: 65, independence: 60, affection: 60, trainability: 90 },
+  },
+  {
+    id: 'french-bulldog',
+    name: '프렌치 불도그',
+    emoji: '🐶',
+    description: '느긋하고 감성적인 성격. 편안한 분위기를 좋아해요.',
+    traits: { energy: 30, independence: 40, affection: 80, trainability: 55 },
+  },
+  {
+    id: 'cavalier-king-charles-spaniel',
+    name: '카발리에 킹 찰스 스패니얼',
+    emoji: '🐕',
+    description: '다정하고 헌신적인 성격.',
+    traits: { energy: 45, independence: 15, affection: 95, trainability: 70 },
+  },
+  {
+    id: 'great-pyrenees',
+    name: '그레이트 피레니즈',
+    emoji: '🐻',
+    description: '듬직하고 믿음직한 성격.',
+    traits: { energy: 40, independence: 60, affection: 60, trainability: 65 },
+  },
+  {
+    id: 'whippet',
+    name: '휘핏',
+    emoji: '🐕',
+    description: '조용하지만 달릴 땐 확실한 성격.',
+    traits: { energy: 60, independence: 75, affection: 45, trainability: 50 },
+  },
+  {
+    id: 'pomeranian',
+    name: '포메라니안',
+    emoji: '🐩',
+    description: '작은 몸에 당당한 성격. 관심받는 걸 좋아해요.',
+    traits: { energy: 65, independence: 45, affection: 80, trainability: 55 },
+  },
+  {
+    id: 'maltese',
+    name: '말티즈',
+    emoji: '🐩',
+    description: '활발하고 애교 많은 성격.',
+    traits: { energy: 60, independence: 35, affection: 90, trainability: 50 },
+  },
+  {
+    id: 'welsh-corgi',
+    name: '웰시 코기',
+    emoji: '🐶',
+    description: '호기심 많고 활발한 성격. 뛰어다니는 걸 좋아해요.',
+    traits: { energy: 85, independence: 40, affection: 75, trainability: 85 },
+  },
+  {
+    id: 'dachshund',
+    name: '닥스훈트',
+    emoji: '🐕',
+    description: '용감하고 고집 있는 성격. 집 지키기를 좋아해요.',
+    traits: { energy: 60, independence: 70, affection: 60, trainability: 45 },
+  },
+  {
+    id: 'bulldog',
+    name: '불독',
+    emoji: '🐶',
+    description: '느긋하고 차분한 성격. 가족 곁을 좋아해요.',
+    traits: { energy: 35, independence: 50, affection: 75, trainability: 40 },
+  },
+  {
+    id: 'siberian-husky',
+    name: '시베리안 허스키',
+    emoji: '🐕',
+    description: '활동적이고 함께 달리는 걸 좋아하는 성격.',
+    traits: { energy: 90, independence: 75, affection: 55, trainability: 40 },
+  },
+  {
+    id: 'samoyed',
+    name: '사모예드',
+    emoji: '🐕',
+    description: '사교적이고 밝은 성격. 털이 풍성하고 친절해요.',
+    traits: { energy: 75, independence: 40, affection: 85, trainability: 60 },
+  },
+  {
+    id: 'yorkshire-terrier',
+    name: '요크셔 테리어',
+    emoji: '🐶',
+    description: '자신감 넘치고 호기심 많은 성격.',
+    traits: { energy: 60, independence: 65, affection: 55, trainability: 40 },
+  },
+  {
+    id: 'chihuahua',
+    name: '치와와',
+    emoji: '🐶',
+    description: '작지만 용감하고 한 사람에게 깊이 정을 줘요.',
+    traits: { energy: 55, independence: 70, affection: 80, trainability: 35 },
+  },
+  {
+    id: 'shih-tzu',
+    name: '시추',
+    emoji: '🐩',
+    description: '얌전하고 애교 많은 성격.',
+    traits: { energy: 40, independence: 35, affection: 90, trainability: 45 },
+  },
+  {
+    id: 'boxer',
+    name: '복서',
+    emoji: '🐕',
+    description: '에너지 넘치고 장난스러운 성격.',
+    traits: { energy: 90, independence: 40, affection: 80, trainability: 70 },
+  },
+  {
+    id: 'rottweiler',
+    name: '로트와일러',
+    emoji: '🐕',
+    description: '든든하고 보호 본능이 강한 성격.',
+    traits: { energy: 70, independence: 55, affection: 70, trainability: 85 },
+  },
+  {
+    id: 'greyhound',
+    name: '그레이하운드',
+    emoji: '🐕',
+    description: '조용하고 우아하며 온순한 성격.',
+    traits: { energy: 60, independence: 80, affection: 50, trainability: 50 },
+  },
+  {
+    id: 'bichon-frise',
+    name: '비숑 프리제',
+    emoji: '🐩',
+    description: '명랑하고 사람을 좋아하는 성격.',
+    traits: { energy: 65, independence: 30, affection: 85, trainability: 60 },
+  },
+];
 
-const BREEDS_BY_ID: ReadonlyMap<string, Breed> = new Map(
-  Object.values(BREEDS).map((breed) => [breed.id, breed]),
+export const BREEDS: Readonly<Record<string, Breed>> = Object.fromEntries(
+  BREED_CATALOG.map((breed) => [breed.id, breed]),
 );
 
-export function breedForMbti(mbti: MbtiCode): Breed {
-  return BREEDS[mbti];
-}
-
-/** 저장된 breedId를 견종으로 되돌린다. 알 수 없는 id는 null. */
 export function breedById(id: string): Breed | null {
-  return BREEDS_BY_ID.get(id) ?? null;
+  return BREEDS[id] ?? null;
 }
 
 export const TRAIT_LABELS: Record<keyof Breed['traits'], string> = {

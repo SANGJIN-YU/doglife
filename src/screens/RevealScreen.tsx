@@ -1,28 +1,26 @@
 import { useState } from 'react';
 import { Bar } from '../components/Bar';
-import { TRAIT_LABELS, breedForMbti, complementOf } from '../domain/breeds';
-import type { BreedTraits, MbtiCode } from '../domain/types';
+import { TRAIT_LABELS } from '../domain/breeds';
+import type { Breed, BreedTraits } from '../domain/types';
 
 interface RevealScreenProps {
-  mbti: MbtiCode;
+  breed: Breed;
   onStartRaising: (name: string) => void;
   onBack: () => void;
 }
 
 const TRAIT_ORDER: readonly (keyof BreedTraits)[] = ['energy', 'independence', 'affection', 'trainability'];
 
-export function RevealScreen({ mbti, onStartRaising, onBack }: RevealScreenProps) {
-  const breed = breedForMbti(mbti);
+export function RevealScreen({ breed, onStartRaising, onBack }: RevealScreenProps) {
   const [name, setName] = useState('');
 
   return (
     <div className="screen reveal">
-      <div className="reveal-label">{mbti} 매칭 결과</div>
+      <div className="reveal-label">선택한 친구</div>
       <div className="reveal-emoji" aria-hidden="true">
         {breed.emoji}
       </div>
       <h2 className="reveal-breed">{breed.name}</h2>
-      <p className="reveal-mbti">{mbti} ↔ {complementOf(mbti)} · 반대 기질로 짝지어졌어요</p>
       <p className="reveal-desc">{breed.description}</p>
 
       <div className="card">
@@ -52,7 +50,7 @@ export function RevealScreen({ mbti, onStartRaising, onBack }: RevealScreenProps
       </div>
 
       <button type="button" className="link-button" onClick={onBack}>
-        다른 유형으로 다시 찾기
+        다른 강아지 고르기
       </button>
     </div>
   );
