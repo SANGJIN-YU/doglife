@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Bar } from '../components/Bar';
-import { TRAIT_LABELS, breedForMbti } from '../domain/breeds';
+import { TRAIT_LABELS, breedForMbti, complementOf } from '../domain/breeds';
 import type { BreedTraits, MbtiCode } from '../domain/types';
 
 interface RevealScreenProps {
@@ -22,7 +22,7 @@ export function RevealScreen({ mbti, onStartRaising, onBack }: RevealScreenProps
         {breed.emoji}
       </div>
       <h2 className="reveal-breed">{breed.name}</h2>
-      <p className="reveal-mbti">{mbti} 유형과 매칭</p>
+      <p className="reveal-mbti">{mbti} ↔ {complementOf(mbti)} · 반대 기질로 짝지어졌어요</p>
       <p className="reveal-desc">{breed.description}</p>
 
       <div className="card">
@@ -34,8 +34,8 @@ export function RevealScreen({ mbti, onStartRaising, onBack }: RevealScreenProps
 
       <div className="cta-card">
         <p>
-          이제 {breed.name}를 직접 키워보세요. 이 특성치가 그대로 시작 스탯이 되고, 매일 밥을 주고 산책하며 성장
-          과정을 지켜볼 수 있어요.
+          이제 {breed.name}를 직접 키워보세요. 이 특성치가 그대로 시작 스탯이 되고, 밥을 주고 산책하며 함께 자라는
+          모습을 지켜볼 수 있어요.
         </p>
         <input
           className="name-input"

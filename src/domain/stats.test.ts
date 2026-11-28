@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { HOUR } from './balance';
 import { BREEDS } from './breeds';
+import { HOUR } from './balance';
 import { clampGauge, decayRatesPerHour, gaugeStatus, projectGauges } from './stats';
 import { createPet } from './game';
 
@@ -20,21 +20,23 @@ describe('clampGauge', () => {
 
 describe('decayRatesPerHour', () => {
   it('독립성이 높을수록 애정이 천천히 감소한다', () => {
-    const independent = decayRatesPerHour(BREEDS.INTP.traits); // 독립성 90
-    const clingy = decayRatesPerHour(BREEDS.ISFJ.traits); // 독립성 15
+    const base = { energy: 50, affection: 50, trainability: 50 };
+    const independent = decayRatesPerHour({ ...base, independence: 90 });
+    const clingy = decayRatesPerHour({ ...base, independence: 15 });
     expect(independent.affection).toBeLessThan(clingy.affection);
   });
 
   it('에너지가 높을수록 활력이 빨리 감소한다', () => {
-    const active = decayRatesPerHour(BREEDS.ESTP.traits); // 에너지 95
-    const calm = decayRatesPerHour(BREEDS.ISFP.traits); // 에너지 30
+    const base = { independence: 50, affection: 50, trainability: 50 };
+    const active = decayRatesPerHour({ ...base, energy: 95 });
+    const calm = decayRatesPerHour({ ...base, energy: 30 });
     expect(active.vitality).toBeGreaterThan(calm.vitality);
   });
 
   it('허기는 견종과 무관하게 같은 속도로 감소한다', () => {
-    expect(decayRatesPerHour(BREEDS.ESTP.traits).satiety).toBe(
-      decayRatesPerHour(BREEDS.ISFP.traits).satiety,
-    );
+    const a = decayRatesPerHour({ energy: 95, independence: 60, affection: 55, trainability: 55 });
+    const b = decayRatesPerHour({ energy: 30, independence: 40, affection: 80, trainability: 55 });
+    expect(a.satiety).toBe(b.satiety);
   });
 });
 

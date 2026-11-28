@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CARE_ACTIONS, HOUR, MINUTE } from './balance';
-import { BREEDS } from './breeds';
+import { BREEDS, complementOf } from './breeds';
 import {
   applyCareAction,
   capCoinsForMigration,
@@ -10,7 +10,7 @@ import {
   LEDGER_LIMIT,
   MAX_COINS_PER_ACTION,
 } from './game';
-import type { CareActionKey, GameState } from './types';
+import type { CareActionKey, GameState, MbtiCode } from './types';
 
 const T0 = 1_700_000_000_000;
 
@@ -74,8 +74,13 @@ describe('applyCareAction', () => {
 
   it('애정도가 높은 견종일수록 쓰다듬기 획득량이 크다', () => {
     const at = T0 + 12 * HOUR;
-    const warm = applyCareAction(stateWithPet('ISFJ'), 'pet', at, 'r1'); // 애정도 95
-    const aloof = applyCareAction(stateWithPet('INTP'), 'pet', at, 'r1'); // 애정도 40
+    // 특성치가 가장 높은 유형과 가장 낮은 유형을 골라 비교한다(매칭 표가 바뀌어도 유효하도록).
+    const codes = Object.keys(BREEDS) as MbtiCode[];
+    const sorted = [...codes].sort((a, b) => BREEDS[a].traits.affection - BREEDS[b].traits.affection);
+    const aloofCode = sorted[0]!;
+    const warmCode = sorted[sorted.length - 1]!;
+    const warm = applyCareAction(stateWithPet(warmCode), 'pet', at, 'r1');
+    const aloof = applyCareAction(stateWithPet(aloofCode), 'pet', at, 'r1');
     expect(warm.ok && aloof.ok).toBe(true);
     if (!warm.ok || !aloof.ok) return;
     expect(warm.outcome.gaugeDeltas.affection!).toBeGreaterThan(aloof.outcome.gaugeDeltas.affection!);
@@ -200,5 +205,28 @@ describe('capCoinsForMigration', () => {
 
   it('강아지가 없으면 코인도 0이 된다', () => {
     expect(capCoinsForMigration({ ...createInitialState(), coins: 50 }).coins).toBe(0);
+  });
+});
+
+describe('반대 유형 매칭', () => {
+  it('네 글자를 모두 뒤집는다', () => {
+    expect(complementOf('ENFP')).toBe('ISTJ');
+    expect(complementOf('ESFP')).toBe('INTJ');
+  });
+
+  it('두 번 적용하면 원래 유형이 된다', () => {
+    for (const code of Object.keys(BREEDS) as MbtiCode[]) {
+      expect(complementOf(complementOf(code))).toBe(code);
+    }
+  });
+
+  it('사용자 유형에 반대 유형 견종이 매칭된다', () => {
+    expect(BREEDS.ENFP.id).toBe('great-pyrenees');
+    expect(BREEDS.ENFP.name).toBe('그레이트 피레니즈');
+  });
+
+  it('16개 유형이 서로 다른 견종을 받는다', () => {
+    const ids = new Set(Object.values(BREEDS).map((b) => b.id));
+    expect(ids.size).toBe(16);
   });
 });

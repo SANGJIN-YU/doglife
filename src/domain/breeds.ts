@@ -1,123 +1,130 @@
 import type { Breed, MbtiCode } from './types';
 
+/** 반대 유형. 네 글자를 모두 뒤집는다. 두 번 적용하면 원래 유형이 된다. */
+export function complementOf(mbti: MbtiCode): MbtiCode {
+  const flip: Record<string, string> = { E: 'I', I: 'E', S: 'N', N: 'S', T: 'F', F: 'T', J: 'P', P: 'J' };
+  return Array.from(mbti, (c) => flip[c] ?? c).join('') as MbtiCode;
+}
+
 /**
- * MBTI 16유형 ↔ 16견종 1:1 매핑.
+ * MBTI 16유형 ↔ 16견종 1:1 매핑. 사용자 유형에는 반대 유형(E↔I, S↔N, T↔F, J↔P)의 강아지가 짝지어진다.
+ * 키는 사용자의 MBTI이고, 값은 그 사람을 보완하는 견종이다.
  * 견종명·설명·특성치는 prototype/mbti-dog-match.html의 BREED_MATCH를 그대로 옮긴 것이다.
  *
  * 이 매칭은 재미로 보는 콘텐츠이며 과학적 근거를 주장하지 않는다.
  */
 export const BREEDS: Record<MbtiCode, Breed> = {
   ENFP: {
-    id: 'golden-retriever',
-    name: '골든 리트리버',
-    emoji: '🐕‍🦺',
-    description: '낯선 사람도 금세 친구로 만드는 밝은 에너지. 당신처럼 사람과 새로운 경험을 좋아해요.',
-    traits: { energy: 75, independence: 30, affection: 90, trainability: 80 },
-  },
-  ENFJ: {
-    id: 'labrador-retriever',
-    name: '래브라도 리트리버',
-    emoji: '🦮',
-    description: '주변 사람을 잘 챙기고 온화한 성격. 당신처럼 무리를 편안하게 이끄는 타입이에요.',
-    traits: { energy: 80, independence: 25, affection: 85, trainability: 90 },
-  },
-  ENTP: {
-    id: 'jack-russell-terrier',
-    name: '잭 러셀 테리어',
-    emoji: '🐩',
-    description: '끊임없는 호기심과 장난기. 당신처럼 아이디어가 넘치고 가만히 있질 못해요.',
-    traits: { energy: 90, independence: 60, affection: 55, trainability: 50 },
-  },
-  ENTJ: {
-    id: 'doberman-pinscher',
-    name: '도베르만 핀셔',
-    emoji: '🐕',
-    description: '카리스마 있고 목표지향적. 당신처럼 상황을 주도하는 리더 기질이 있어요.',
-    traits: { energy: 70, independence: 55, affection: 60, trainability: 85 },
-  },
-  ESFP: {
-    id: 'beagle',
-    name: '비글',
-    emoji: '🐶',
-    description: '즉흥적이고 사교적인 분위기 메이커. 당신처럼 그 순간을 마음껏 즐겨요.',
-    traits: { energy: 80, independence: 50, affection: 70, trainability: 45 },
-  },
-  ESFJ: {
-    id: 'cocker-spaniel',
-    name: '코카 스파니엘',
-    emoji: '🐕',
-    description: '다정하고 배려심 많은 성격. 당신처럼 주변 사람을 세심하게 챙겨요.',
-    traits: { energy: 55, independence: 20, affection: 90, trainability: 75 },
-  },
-  ESTP: {
-    id: 'dalmatian',
-    name: '달마시안',
-    emoji: '🐆',
-    description: '대담하고 활동적인 행동파. 당신처럼 몸으로 부딪히며 배우는 걸 좋아해요.',
-    traits: { energy: 95, independence: 60, affection: 55, trainability: 55 },
-  },
-  ESTJ: {
-    id: 'german-shepherd',
-    name: '저먼 셰퍼드',
-    emoji: '🐕‍🦺',
-    description: '책임감 있고 규율을 잘 따르는 성격. 당신처럼 체계적으로 일을 해내요.',
-    traits: { energy: 75, independence: 45, affection: 65, trainability: 95 },
-  },
-  INFP: {
-    id: 'shiba-inu',
-    name: '시바견',
-    emoji: '🦊',
-    description: '겉은 무심해 보여도 속은 섬세한 타입. 당신처럼 자기만의 세계가 뚜렷해요.',
-    traits: { energy: 55, independence: 85, affection: 50, trainability: 40 },
-  },
-  INFJ: {
-    id: 'border-collie',
-    name: '보더 콜리',
-    emoji: '🐕',
-    description: '관찰력이 뛰어나고 통찰력 있는 성격. 당신처럼 깊이 생각하고 신중하게 행동해요.',
-    traits: { energy: 85, independence: 40, affection: 65, trainability: 95 },
-  },
-  INTP: {
-    id: 'chow-chow',
-    name: '차우차우',
-    emoji: '🦁',
-    description: '독립적이고 자기 페이스를 지키는 타입. 당신처럼 남의 기준에 휘둘리지 않아요.',
-    traits: { energy: 35, independence: 90, affection: 40, trainability: 35 },
-  },
-  INTJ: {
-    id: 'standard-poodle',
-    name: '스탠다드 푸들',
-    emoji: '🐩',
-    description: '똑똑하고 전략적인 문제 해결형. 당신처럼 효율적인 방법을 스스로 찾아내요.',
-    traits: { energy: 65, independence: 60, affection: 60, trainability: 90 },
-  },
-  ISFP: {
-    id: 'french-bulldog',
-    name: '프렌치 불도그',
-    emoji: '🐶',
-    description: '느긋하고 감성적인 성격. 당신처럼 편안한 분위기 속에서 진가를 발휘해요.',
-    traits: { energy: 30, independence: 40, affection: 80, trainability: 55 },
-  },
-  ISFJ: {
-    id: 'cavalier-king-charles-spaniel',
-    name: '카발리에 킹 찰스 스패니얼',
-    emoji: '🐕',
-    description: '다정하고 헌신적인 성격. 당신처럼 가까운 사람을 조용히 챙겨요.',
-    traits: { energy: 45, independence: 15, affection: 95, trainability: 70 },
-  },
-  ISTJ: {
     id: 'great-pyrenees',
     name: '그레이트 피레니즈',
     emoji: '🐻',
-    description: '듬직하고 신뢰할 수 있는 성격. 당신처럼 맡은 일을 묵묵히 지켜내요.',
+    description: '차분하고 믿음직한 성격. 당신의 즉흥적인 에너지를 안정적으로 받쳐주고, 지칠 때 곁을 지켜줘요.',
     traits: { energy: 40, independence: 60, affection: 60, trainability: 65 },
   },
-  ISTP: {
+  ENFJ: {
     id: 'whippet',
     name: '휘핏',
     emoji: '🐕',
-    description: '평소엔 조용하지만 필요할 땐 확실하게 움직이는 타입. 당신처럼 군더더기가 없어요.',
+    description: '혼자만의 시간을 존중하는 쿨한 성격. 사람을 너무 많이 챙기느라 지친 당신에게 적당한 거리를 알려줘요.',
     traits: { energy: 60, independence: 75, affection: 45, trainability: 50 },
+  },
+  ENTP: {
+    id: 'cavalier-king-charles-spaniel',
+    name: '카발리에 킹 찰스 스패니얼',
+    emoji: '🐕',
+    description: '다정하고 헌신적인 성격. 끝없이 떠오르는 아이디어 대신, 안정된 애정으로 당신을 채워줘요.',
+    traits: { energy: 45, independence: 15, affection: 95, trainability: 70 },
+  },
+  ENTJ: {
+    id: 'french-bulldog',
+    name: '프렌치 불도그',
+    emoji: '🐶',
+    description: '느긋하고 감성적인 성격. 목표를 향해 달리는 당신에게 잠시 멈춰 여유를 느끼는 법을 가르쳐줘요.',
+    traits: { energy: 30, independence: 40, affection: 80, trainability: 55 },
+  },
+  ESFP: {
+    id: 'standard-poodle',
+    name: '스탠다드 푸들',
+    emoji: '🐩',
+    description: '똑똑하고 계획적인 성격. 즉흥적인 당신 곁에서 일을 차분히 정리해 주는 든든한 참모예요.',
+    traits: { energy: 65, independence: 60, affection: 60, trainability: 90 },
+  },
+  ESFJ: {
+    id: 'chow-chow',
+    name: '차우차우',
+    emoji: '🦁',
+    description: '독립적이고 자기 페이스를 지키는 성격. 남의 눈치를 보는 당신에게 자기만의 시간을 알려줘요.',
+    traits: { energy: 35, independence: 90, affection: 40, trainability: 35 },
+  },
+  ESTP: {
+    id: 'border-collie',
+    name: '보더 콜리',
+    emoji: '🐕',
+    description: '깊이 생각하고 신중한 성격. 순간의 행동이 앞서는 당신에게 방향을 잡아주는 나침반이에요.',
+    traits: { energy: 85, independence: 40, affection: 65, trainability: 95 },
+  },
+  ESTJ: {
+    id: 'shiba-inu',
+    name: '시바견',
+    emoji: '🦊',
+    description: '섬세하고 자기만의 세계가 뚜렷한 성격. 원칙이 단단한 당신의 마음을 부드럽게 풀어줘요.',
+    traits: { energy: 55, independence: 85, affection: 50, trainability: 40 },
+  },
+  INFP: {
+    id: 'german-shepherd',
+    name: '저먼 셰퍼드',
+    emoji: '🐕‍🦺',
+    description: '책임감 있고 체계적인 성격. 머릿속 세계를 현실의 루틴으로 옮기도록 함께 이끌어줘요.',
+    traits: { energy: 75, independence: 45, affection: 65, trainability: 95 },
+  },
+  INFJ: {
+    id: 'dalmatian',
+    name: '달마시안',
+    emoji: '🐆',
+    description: '대담하고 활동적인 성격. 혼자 깊이 빠져드는 당신을 밖으로 끌어내 몸으로 즐기게 해줘요.',
+    traits: { energy: 95, independence: 60, affection: 55, trainability: 55 },
+  },
+  INTP: {
+    id: 'cocker-spaniel',
+    name: '코카 스파니엘',
+    emoji: '🐕',
+    description: '다정하고 배려 깊은 성격. 생각에 빠져 놓치기 쉬운 사람의 마음을 챙기도록 도와줘요.',
+    traits: { energy: 55, independence: 20, affection: 90, trainability: 75 },
+  },
+  INTJ: {
+    id: 'beagle',
+    name: '비글',
+    emoji: '🐶',
+    description: '사교적이고 즉흥적인 분위기 메이커. 계획 밖에 있는 즐거움을 알려주는 친구예요.',
+    traits: { energy: 80, independence: 50, affection: 70, trainability: 45 },
+  },
+  ISFP: {
+    id: 'doberman-pinscher',
+    name: '도베르만 핀셔',
+    emoji: '🐕',
+    description: '카리스마 있고 목표 지향적인 성격. 망설이는 당신에게 한 걸음 내디딜 용기를 줘요.',
+    traits: { energy: 70, independence: 55, affection: 60, trainability: 85 },
+  },
+  ISFJ: {
+    id: 'jack-russell-terrier',
+    name: '잭 러셀 테리어',
+    emoji: '🐩',
+    description: '끊임없이 호기심 많고 장난기 넘치는 성격. 익숙한 하루에 새로운 재미를 더해줘요.',
+    traits: { energy: 90, independence: 60, affection: 55, trainability: 50 },
+  },
+  ISTJ: {
+    id: 'golden-retriever',
+    name: '골든 리트리버',
+    emoji: '🐕‍🦺',
+    description: '밝고 사교적인 성격. 원칙을 잠시 내려놓고 사람과 새로운 경험을 즐기도록 이끌어줘요.',
+    traits: { energy: 75, independence: 30, affection: 90, trainability: 80 },
+  },
+  ISTP: {
+    id: 'labrador-retriever',
+    name: '래브라도 리트리버',
+    emoji: '🦮',
+    description: '온화하게 주변을 챙기는 성격. 혼자 해결하려는 당신에게 함께 나누는 법을 알려줘요.',
+    traits: { energy: 80, independence: 25, affection: 85, trainability: 90 },
   },
 };
 
